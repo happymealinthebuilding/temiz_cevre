@@ -1,0 +1,16 @@
+{
+  "appName": "Temiz Çevre",
+  "port": 3000,
+  "municipalityEmail": "cevre@bornova.example",
+  "minActionsPerCategory": 3,
+  "coinsPerTree": 10,
+  "allowCloseCurrentMonth": true,
+  "checkinWindowHours": 24,
+  "dedupMeters": 30,
+  "confirmationsRequired": 2,
+  "lowTrustConfirmationsRequired": 3,
+  "pilotBounds": { "minLat": 38.2, "maxLat": 38.7, "minLng": 26.9, "maxLng": 27.5 },
+  "mapCenter": [38.4565, 27.2275],
+  "treePlantingArea": "Ege Üniversitesi kampüsü / Bornova (yer, arazi sahibinin izniyle belirlenir)",
+  "treeSpecies": "Fidan (tür dikim sırasında belirlenir)"
+}

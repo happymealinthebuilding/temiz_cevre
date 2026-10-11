@@ -1,0 +1,16 @@
+{
+  "name": "temiz-cevre",
+  "version": "0.1.0",
+  "description": "Temiz Cevre: mahalle bazli cevre kirliligi bildirim, harita ve temizlik etkinligi uygulamasi (sosyal sorumluluk projesi prototipi)",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "seed": "node server/cli.js seed",
+    "reset": "node server/cli.js reset",
+    "purge-demo": "node server/cli.js purge-demo",
+    "export": "node server/cli.js export",
+    "test": "node --test test/*.test.js"
+  }
+}
