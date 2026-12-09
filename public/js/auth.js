@@ -23,8 +23,7 @@ export async function authView(root) {
           setToken(r.token); state.user = r.user; location.hash = '#/akis';
         });
       } }, field('E-posta', email), field('Şifre', pass), h('button', { class: 'btn block', type: 'submit' }, 'Giriş yap'));
-      box.append(form,
-        h('div', { class: 'notice ok' }, h('b', null, 'Deneme hesabı: '), 'ayse@demo.test  /  demo1234', h('small', null, 'Demo verisi yüklüyse çalışır (npm run seed).')));
+      box.append(form);
     } else {
       const ad = h('input', { type: 'text', autocomplete: 'name', required: true, maxlength: 60 });
       const adult = h('input', { type: 'checkbox' });
