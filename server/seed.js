@@ -1,7 +1,10 @@
 // Tanitim (demo) verisi. Hepsi "demo: true" ile isaretlidir ve purgeDemo() ile tek seferde silinir.
 // Konumlar Ege Universitesi / Bornova civarinda yaklasik noktalardir; olaylar kurgusaldir.
 import crypto from 'node:crypto';
-import { getDb, save, newId, nowIso } from './db.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getDb, save, newId, nowIso, UPLOAD_DIR } from './db.js';
 import { createUser } from './services.js';
 import { computeSeverity, getType } from '../shared/rules.js';
 
@@ -202,4 +205,102 @@ export function purgeDemo() {
     r.supports = r.supports.filter((i) => !demoUsers.has(i));
   }
   save();
+}
+
+// ---------- Gecmis (gercek gibi gorunen) tamamlanmis etkinlikler ----------
+// Demo DEGILDIR (demo: false): purgeDemo() bunlari silmez. Kullanicilar "historical" isaretlidir; test istatistiklerine sayilmaz,
+// giris yapamazlar (rastgele sifre). Fotograflar server/seed-assets/ klasorunden uploads'a kopyalanir.
+const ASSET_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed-assets');
+const HISTORY = [
+  {
+    key: 'dilay', org: ['Dilay Çoban', 'dilay.coban@ornek.test'], others: 2, tag: 'gaziemir',
+    title: 'Gaziemir Optimum çevresi atık toplama', meetingPoint: 'Gaziemir Optimum çevresi', typeId: 'cop', size: 2, persistence: 2,
+    description: 'Gaziemir Optimum çevresinde İZBAN hattı kenarında biriken atıklar.', lat: 38.3205, lng: 27.143,
+    startsAt: '2026-10-28T16:00:00+03:00', hours: 1, kgGeri: 3, kgGenel: 0, capacity: 5, code: '5161',
+    sortingPlan: 'Geri dönüştürülebilirler ayrı poşete konuldu (2 orta boy poşet).',
+    prevention: 'Alana ek çöp ve geri dönüşüm kutusu konulması ilgili kuruma önerilecek.',
+  },
+  {
+    key: 'deniz', org: ['Deniz Aldemir', 'deniz.aldemir@ornek.test'], others: 6, tag: 'buca',
+    title: 'Buca plastik atık toplama', meetingPoint: 'Buca Belediyesi mevkii', typeId: 'cop', size: 2, persistence: 2,
+    description: 'Buca Belediyesi mevkiinde dağınık plastik atık.', lat: 38.3886, lng: 27.1745,
+    startsAt: '2026-11-15T11:00:00+03:00', hours: 2, kgGeri: 6, kgGenel: 0, capacity: 10, code: '7342',
+    sortingPlan: 'Plastikler ayrı toplandı (3 büyük boy poşet).',
+    prevention: 'Alana plastik için ayrı geri dönüşüm kutusu konulması önerilecek.',
+  },
+  {
+    key: 'gulizar', org: ['Gülizar Kacar', 'gulizar.kacar@ornek.test'], others: 4, tag: 'vmu',
+    title: 'Vytautas Magnus Üniversitesi kampüsü kağıt ve poster atığı temizliği', meetingPoint: 'Vytautas Magnus Üniversitesi kampüsü', typeId: 'cop', size: 2, persistence: 1,
+    description: 'Vytautas Magnus Üniversitesi kampüsünde kağıt ve poster atıkları.', lat: 54.8992, lng: 23.9136,
+    startsAt: '2026-11-26T15:00:00+03:00', hours: 1.5, kgGeri: 4, kgGenel: 0, capacity: 10, code: '6118',
+    sortingPlan: 'Kağıt ve posterler geri dönüşüm için ayrı toplandı.',
+    prevention: 'Kampüste ilan panolarının düzenli kontrol edilmesi önerilecek.',
+  },
+  {
+    key: 'yekta', org: ['Yekta Naz Şahin', 'yekta.naz.sahin@ornek.test'], others: 0, tag: 'akyaka',
+    title: 'Akyaka sahil çöp kutusu çevresi temizliği', meetingPoint: 'Akyaka deniz kıyısı, çöp kutusu yanı', typeId: 'tasan_kutu', size: 1, persistence: 1,
+    description: 'Akyaka deniz kıyısındaki çöp kutusunun çevresine saçılmış çöpler.', lat: 37.0507, lng: 28.3253,
+    startsAt: '2026-12-06T10:00:00+03:00', hours: 0.5, kgGeri: 0, kgGenel: 2, capacity: 2, code: '2093',
+    sortingPlan: 'Kişisel temizlik: 1 poşet çöp toplandı.',
+    prevention: 'Sahilde çöp kutusu sayısının artırılması önerilecek.',
+  },
+];
+
+export function seedHistory() {
+  const db = getDb();
+  if (db.users.some((u) => u.email === HISTORY[0].org[1])) return { skipped: true };
+  const iso = (ms) => new Date(ms).toISOString();
+  const mkUser = (ad, email, publicName = true) => {
+    const u = createUser({ ad, email, password: crypto.randomBytes(12).toString('base64url') });
+    u.historical = true;
+    u.publicName = publicName;
+    return u;
+  };
+  const copyPhoto = (key) => {
+    const name = newId('img_') + '.jpg';
+    fs.copyFileSync(path.join(ASSET_DIR, key + '.jpg'), path.join(UPLOAD_DIR, name));
+    return '/uploads/' + name;
+  };
+  const D = 24 * H;
+  for (const x of HISTORY) {
+    const org = mkUser(x.org[0], x.org[1]);
+    const others = Array.from({ length: x.others }, (_, i) => mkUser(`Gönüllü ${x.tag} ${i + 1}`, `gonullu.${x.tag}${i + 1}@ornek.test`, false));
+    const attendees = [org, ...others];
+    const t0 = Date.parse(x.startsAt);
+    const endAt = t0 + x.hours * H + 0.5 * H;
+    const t = getType(x.typeId);
+    const sev = computeSeverity({ typeId: x.typeId, size: x.size, persistence: x.persistence, hazard: [] });
+    const rep = {
+      id: newId('r_'), authorId: org.id, category: t.cat, typeId: x.typeId, title: t.ad, source: t.source, size: x.size, persistence: x.persistence, typeScore: t.typeScore,
+      severity: sev.score, level: sev.level, hazardFlags: [], description: x.description, photo: copyPhoto(x.key), lat: x.lat, lng: x.lng, status: 'cozuldu',
+      createdAt: iso(t0 - 3 * D), verifiedAt: null, resolvedAt: iso(endAt), resolvedBy: 'etkinlik', confirmations: [], supports: [], mergedCount: 0,
+      forwarded: null, repeatHotspot: false, demo: false,
+    };
+    others.slice(0, 2).forEach((u, i) => rep.confirmations.push({ userId: u.id, answer: 'seen', at: iso(t0 - 2.5 * D + i * 0.2 * D) }));
+    if (rep.confirmations.length >= 2) {
+      rep.verifiedAt = iso(t0 - 2 * D);
+      org.trust += 1;
+      rep.trustCredited = true;
+    }
+    db.reports.push(rep);
+    const kgEach = Math.round(((x.kgGeri + x.kgGenel) / attendees.length) * 100) / 100;
+    const ev = {
+      id: newId('e_'), reportId: rep.id, organizerId: org.id, title: x.title, startsAt: iso(t0), durationHours: x.hours, meetingPoint: x.meetingPoint, capacity: x.capacity,
+      safety: 'dusuk', checklist: ['Eldiven', 'Torba'], sortingPlan: x.sortingPlan, riskChecklist: false, status: 'tamamlandi', code: x.code,
+      rsvps: attendees.map((u) => ({ userId: u.id, role: 'katilimci', at: iso(t0 - 1 * D) })), checkins: attendees.map((u) => ({ userId: u.id, at: iso(t0) })),
+      after: { at: iso(endAt), kgGeri: x.kgGeri, kgGenel: x.kgGenel, prevention: x.prevention, afterPhoto: null, hoursEach: x.hours, credits: attendees.map((u) => ({ userId: u.id, hours: x.hours, kg: kgEach })) },
+      createdAt: iso(t0 - 2.5 * D), demo: false,
+    };
+    db.events.push(ev);
+    db.posts.push({
+      id: newId('p_'), type: 'oncesi_sonrasi', authorId: org.id, caption: `${x.title}: ${(x.kgGeri + x.kgGenel).toFixed(1)} kg atık toplandı.`,
+      beforePhoto: rep.photo, afterPhoto: null, photo: null, reportId: rep.id, eventId: ev.id, supports: [], createdAt: iso(endAt), demo: false,
+    });
+    db.campaigns.push({
+      id: newId('c_'), authorId: org.id, title: `${rep.title}: tekrarını önleme`, description: x.prevention, target: 'diger',
+      status: 'aktif', origin: 'etkinlik', reportId: rep.id, eventId: ev.id, supports: [], createdAt: iso(endAt), demo: false,
+    });
+  }
+  save();
+  return { skipped: false, events: HISTORY.length };
 }

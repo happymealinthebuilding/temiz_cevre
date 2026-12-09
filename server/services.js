@@ -196,7 +196,7 @@ small{display:block;margin-top:28px;color:#555}
 
 export function testStats() {
   const db = getDb();
-  const testers = db.users.filter((u) => u.role === 'vatandas' && !u.demo);
+  const testers = db.users.filter((u) => u.role === 'vatandas' && !u.demo && !u.historical);
   const rows = testers.map((u) => {
     const mine = db.testlog.filter((l) => l.userId === u.id);
     const has = (t) => mine.some((l) => l.type === t);

@@ -29,6 +29,11 @@ Paket kurulumu yoktur (`npm install` gerekmez). Demo hesabı: `ayse@demo.test` /
 
 Etkinlik giriş kodları: Dere kenarı 4821, Dere mazgalı 2468, Bisiklet alanı 1122 (düzenleyen hesapla etkinlik sayfasında görünür).
 
+## Geçmiş etkinlikler (tamamlanmış 4 etkinlik)
+`npm run seed` demo verisiyle birlikte bu etkinlikleri de ekler; tek başına: `node server/cli.js seed-history`.
+Etkinlikler: Gaziemir Optimum çevresi (28 Ekim, 3 kişi), Buca plastik atık (15 Kasım, 7 kişi), Vytautas Magnus Üniversitesi kampüsü kağıt ve poster (26 Kasım, 5 kişi), Akyaka sahil çöp kutusu (6 Aralık, kişisel).
+Bunlar demo değildir: `purge-demo` silmez. Katılımcılar giriş yapamayan hesaplardır ("Anonim" görünür) ve test istatistiğine sayılmaz. Kg ve süre değerleri tahmindir; `data/db.json` içinde düzenlenebilir.
+
 ## Sunum (demo) için
 - Telefon görünümü: Chrome'da sayfayı aç, F12, cihaz simgesi (mobil görünüm).
 - Ayşe'nin 9 jetonu vardır: moderatör olarak `Profil > Yönetim panelini > Ay kapat` ile bu ayı kapatınca 10. jetonu kazanır, fidan hakkı ve sertifika oluşur.

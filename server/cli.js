@@ -3,7 +3,7 @@
 import { load, getDb, save, resetDb, DATA_DIR } from './db.js';
 import { createUser, closeMonth, exportAll, testStats } from './services.js';
 import { hashPassword } from './auth.js';
-import { seedDemo, purgeDemo } from './seed.js';
+import { seedDemo, seedHistory, purgeDemo } from './seed.js';
 
 load();
 const [cmd, ...args] = process.argv.slice(2);
@@ -11,6 +11,7 @@ const [cmd, ...args] = process.argv.slice(2);
 const help = `
 Komutlar:
   seed                                   Demo verisi ekler (5 demo kullanici + ornek bildirimler)
+  seed-history                           4 tamamlanmis gecmis etkinligi (Buca, Gaziemir, Akyaka, VMU) ekler
   purge-demo                             Tum demo verisini siler (gercek test oncesi calistirin)
   reset                                  TUM veriyi siler (data/db.json sifirlanir)
   add-user "Ad Soyad" e-posta sifre [rol]  Kullanici ekler (rol: vatandas | moderator | yetkili)
@@ -25,12 +26,18 @@ try {
   switch (cmd) {
     case 'seed': {
       const r = seedDemo();
+      seedHistory();
       if (r.skipped) console.log('Demo verisi zaten var.');
       else {
         console.log('Demo verisi eklendi: 13 demo hesap. Şifre hepsinde: demo1234');
         console.log('  ayse, mehmet, elif, can, zeynep, burak (18 yaş altı), selin (düşük güven), deniz (su ve tehlike), emre (tekrarlayan nokta), gizem (güncel olmayan bildirim), oguz (anonim), melis (yeni kullanıcı), yetkili  ->  hepsi @demo.test');
         if (r.moderator.password) console.log(`Moderatör hesabı: ${r.moderator.email}  şifre: ${r.moderator.password}  (bir kez gösterilir, not alın)`);
       }
+      break;
+    }
+    case 'seed-history': {
+      const r = seedHistory();
+      console.log(r.skipped ? 'Geçmiş etkinlikler zaten ekli.' : `${r.events} tamamlanmış etkinlik eklendi.`);
       break;
     }
     case 'purge-demo':
